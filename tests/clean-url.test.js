@@ -47,3 +47,12 @@ test('cleaning is idempotent for supported canonical links', () => {
     assert.equal(cleanUrl(first).url, first);
   }
 });
+
+test('Amazon canonicalizes product links and removes affiliate and sharing identifiers', () => {
+  assert.equal(cleanUrl('https://www.amazon.co.jp/title/dp/B0ABC12345/ref=sr_1_1?tag=private-22&linkCode=abc&th=1').url, 'https://www.amazon.co.jp/dp/B0ABC12345');
+  assert.equal(cleanUrl('https://amazon.com/gp/product/B0ABC12345?tag=abc').url, 'https://www.amazon.com/dp/B0ABC12345');
+  assert.equal(cleanUrl('https://amzn.asia/d/abc').unresolved, true);
+  assert.equal(cleanUrl('https://a.co/abc').unresolved, true);
+  assert.ok(cleanUrl('https://www.amazon.co.jp/hz/wishlist/ls/secret').warning);
+  assert.equal(cleanUrl('https://amazon.co.jp.evil.example/dp/B0ABC12345').service, 'その他のサイト');
+});

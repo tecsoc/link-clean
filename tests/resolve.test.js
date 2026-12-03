@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { handleRequest } from '../worker/index.js';
-import { resolveTikTok } from '../worker/resolve.js';
+import { resolveShortUrl } from '../worker/resolve.js';
 
 const short = 'https://vt.tiktok.com/ZSexample/';
 const post = 'https://www.tiktok.com/@creator/video/7694461731917090069';
@@ -15,7 +15,7 @@ function request(body = { url: short }, extra = {}) {
 
 test('resolves short URL from Location without downloading video page or forwarding identity', async () => {
   const calls = [];
-  const result = await resolveTikTok(`${short}?_t=private#share`, async (url, options) => {
+  const result = await resolveShortUrl(`${short}?_t=private#share`, async (url, options) => {
     calls.push({ url, options });
     return redirect(`${post}?_r=1&_t=secret&share_app_id=1233`);
   });
@@ -29,36 +29,36 @@ test('resolves short URL from Location without downloading video page or forward
 });
 test('accepts relative redirects, chained TikTok short links, and handle-free photo paths', async () => {
   let calls = 0;
-  const result = await resolveTikTok('https://www.tiktok.com/t/ZSabc/', async () => {
+  const result = await resolveShortUrl('https://www.tiktok.com/t/ZSabc/', async () => {
     calls++;
     return calls === 1 ? redirect('https://vm.tiktok.com/ZSnext/', 302) : redirect('https://www.tiktok.com/@/photo/1234567890123456789?share=secret');
   });
   assert.equal(result.url, 'https://www.tiktok.com/@/photo/1234567890123456789');
   assert.equal(calls, 2);
-  const relative = await resolveTikTok('https://www.tiktok.com/t/ZSabc/', async () => redirect('/@creator/video/123?tracking=secret'));
+  const relative = await resolveShortUrl('https://www.tiktok.com/t/ZSabc/', async () => redirect('/@creator/video/123?tracking=secret'));
   assert.equal(relative.url, 'https://www.tiktok.com/@creator/video/123');
 });
 test('refuses unsafe inputs without outbound network access', async () => {
   for (const url of ['http://vt.tiktok.com/abc/', 'https://vt.tiktok.com:8443/abc/', 'https://user:pass@vt.tiktok.com/abc/', 'https://vt.tiktok.com.evil.example/abc/', 'https://127.0.0.1/abc/', 'https://www.tiktok.com/@creator/video/123', undefined, {}, 'https://vt.tiktok.com/' ]) {
-    await assert.rejects(resolveTikTok(url, () => assert.fail('must not fetch')), { status: 400 });
+    await assert.rejects(resolveShortUrl(url, () => assert.fail('must not fetch')), { status: 400 });
   }
 });
 test('validates every redirect before following, blocking credentials, schemes, hosts and non-post fallback', async () => {
   for (const target of ['http://127.0.0.1/private', 'http://www.tiktok.com/@x/video/123', 'https://example.com/video/1', 'https://www.tiktok.com.evil.example/', 'https://user:pass@www.tiktok.com/@x/video/123', 'https://www.tiktok.com/?_r=1', 'https://www.tiktok.com/login', 'javascript:alert(1)']) {
     let calls = 0;
-    await assert.rejects(resolveTikTok(short, async () => { calls++; return redirect(target); }));
+    await assert.rejects(resolveShortUrl(short, async () => { calls++; return redirect(target); }));
     assert.equal(calls, 1, target);
   }
 });
 test('rejects missing redirect, error status, loops and excessive chains', async () => {
   for (const response of [new Response('blocked', { status: 403 }), new Response('gone'), new Response('', { status: 302 })]) {
-    await assert.rejects(resolveTikTok(short, async () => response));
+    await assert.rejects(resolveShortUrl(short, async () => response));
   }
   let loops = 0;
-  await assert.rejects(resolveTikTok(short, async () => { loops++; return redirect(short); }));
+  await assert.rejects(resolveShortUrl(short, async () => { loops++; return redirect(short); }));
   assert.equal(loops, 1);
   let calls = 0;
-  await assert.rejects(resolveTikTok(short, async () => redirect(`https://vt.tiktok.com/next${++calls}/`)));
+  await assert.rejects(resolveShortUrl(short, async () => redirect(`https://vt.tiktok.com/next${++calls}/`)));
   assert.equal(calls, 6);
 });
 test('API returns cleaned URL with no-store and rejects cross-origin and invalid content', async () => {
@@ -93,4 +93,13 @@ test('runtime entrypoint handles static misses and health without upstream reque
   const health = await worker.fetch(new Request('https://link-clean.example/api/health'), { DEPLOY_VERSION: 'abc' }, {});
   assert.deepEqual(await health.json(), { ok: true, version: 'abc' });
   assert.equal((await worker.fetch(new Request('https://link-clean.example/missing'), env, {})).status, 404);
+});
+
+test('Amazon short URLs resolve to clean product URLs and stay within Amazon hosts', async () => {
+  const result = await resolveShortUrl('https://amzn.asia/d/abc', async () => redirect('https://www.amazon.co.jp/product-title/dp/B0ABC12345/ref=share?tag=secret-22'));
+  assert.equal(result.url, 'https://www.amazon.co.jp/dp/B0ABC12345');
+  assert.equal(result.service, 'Amazon');
+  await assert.rejects(resolveShortUrl('https://amzn.to/abc', async () => redirect('https://example.com/dp/B0ABC12345')));
+  await assert.rejects(resolveShortUrl('https://vt.tiktok.com/abc', async () => redirect('https://www.amazon.co.jp/dp/B0ABC12345')));
+  await assert.rejects(resolveShortUrl('https://amzn.to/abc', async () => redirect('https://www.amazon.co.jp/hz/wishlist/ls/secret')));
 });

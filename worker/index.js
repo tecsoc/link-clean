@@ -1,4 +1,4 @@
-import { ResolveError, resolveTikTok } from './resolve.js';
+import { ResolveError, resolveShortUrl } from './resolve.js';
 
 const MAX_BODY = 8192;
 function json(value, status = 200, extra = {}) {
@@ -43,7 +43,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
     const { success } = await env.RESOLVE_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') || 'unknown' });
     if (!success) return json({ error: '短時間の利用回数が上限に達しました。1分ほど待って再試行してください。' }, 429, { 'Retry-After': '60' });
     const body = await readBody(request);
-    return json(await resolveTikTok(body?.url, fetcher));
+    return json(await resolveShortUrl(body?.url, fetcher));
   } catch (error) {
     if (error instanceof ResolveError) return json({ error: error.message }, error.status);
     if (['TimeoutError', 'AbortError'].includes(error?.name)) return json({ error: '転送先の確認に時間がかかっています。もう一度試すか、動画URLを直接貼り付けてください。' }, 504);

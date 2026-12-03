@@ -61,7 +61,7 @@ async function convert() {
     source.setAttribute('aria-invalid', 'true'); source.setAttribute('aria-describedby', 'source-hint error');
     source.focus(); announce(error.message); return;
   }
-  if (!initial.unresolved || initial.service !== 'TikTok') { render(initial); return; }
+  if (!initial.unresolved || !['TikTok', 'Amazon'].includes(initial.service)) { render(initial); return; }
   const controller = new AbortController(); pending = controller;
   let timer;
   const signal = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
@@ -80,7 +80,7 @@ async function convert() {
     if (!response.ok) throw new Error(data.error || '転送先を取得できませんでした。');
     // Validate the API result again before exposing a clickable or copyable URL.
     const verified = cleanUrl(data.url);
-    if (verified.service !== 'TikTok' || verified.unresolved || verified.warning) throw new Error('転送先の動画URLを確認できませんでした。');
+    if (verified.service !== initial.service || verified.unresolved || verified.warning) throw new Error('転送先の動画URLを確認できませんでした。');
     if (revision !== requestRevision) return;
     render({ ...verified, expanded: true, changed: true, removed: [...new Set([...initial.removed, ...(data.removed || [])])] });
   } catch (error) {
@@ -102,6 +102,7 @@ const examples = {
   youtube: 'https://youtu.be/dQw4w9WgXcQ?si=example-share-id&t=43',
   tiktok: 'https://www.tiktok.com/@example/video/7123456789012345678?_t=example&_r=1&share_app_id=1233',
   x: 'https://x.com/example/status/1234567890123456789?s=46&t=example-share-id',
+  amazon: 'https://www.amazon.co.jp/title/dp/B09TL64XFB/ref=share?tag=example-22&linkCode=abc',
 };
 document.querySelectorAll('[data-example]').forEach((button) => button.addEventListener('click', () => { source.value = examples[button.dataset.example]; void convert(); }));
 $('copy').addEventListener('click', async () => {

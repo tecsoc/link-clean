@@ -1,3 +1,4 @@
+import { AMAZON_SHORT_HOSTS, amazonStore } from './amazon.js';
 const YOUTUBE = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com', 'youtu.be', 'www.youtu.be']);
 const TIKTOK = new Set(['tiktok.com', 'www.tiktok.com', 'm.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com']);
 const X = new Set(['x.com', 'www.x.com', 'mobile.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com']);
@@ -66,6 +67,21 @@ export function cleanUrl(input, { keepTime = true } = {}) {
       warning = '動画以外のURLです。プロフィールのユーザー名などは消せません。';
     }
     removeExcept(new Set()); url.hash = '';
+  } else if (AMAZON_SHORT_HOSTS.has(host)) {
+    service = 'Amazon'; unresolved = true;
+    removeExcept(new Set()); url.hash = '';
+    warning = '短縮URLの転送先を確認してください。';
+  } else if (amazonStore(host)) {
+    service = 'Amazon'; url.protocol = 'https:';
+    const asin = url.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?:[/?]|$)/i)?.[1];
+    if (asin) {
+      url.hostname = 'www.' + amazonStore(host);
+      url.pathname = '/dp/' + asin.toUpperCase();
+      removeExcept(new Set()); url.hash = '';
+    } else {
+      removeExcept(new Set(['k', 'node'])); url.hash = '';
+      warning = '商品以外のリンクです。ほしい物リストやプロフィールにはアカウント情報が残る場合があります。';
+    }
   } else if (X.has(host)) {
     service = 'X'; url.protocol = 'https:'; url.hostname = 'x.com';
     removeExcept(new Set()); url.hash = '';

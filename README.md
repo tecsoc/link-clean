@@ -1,6 +1,8 @@
 # Link Clean
 
-TikTok・YouTube・X・Instagramの共有URLから追跡情報を除去するツール。Astroの静的サイトとTikTok短縮URL展開APIを、Cloudflare Workersの同一オリジンで配信します。
+TikTok・YouTube・X・Instagram・Amazonの共有URLから追跡情報を除去するツール。Astroの静的サイトとTikTok・Amazon短縮URL展開APIを、Cloudflare Workersの同一オリジンで配信します。
+
+公開サイト: https://link-clean.tecsoc.workers.dev/
 
 公開リポジトリ: https://github.com/tecsoc/link-clean
 
@@ -8,7 +10,7 @@ TikTok・YouTube・X・Instagramの共有URLから追跡情報を除去するツ
 
 共有URLを貼り付けて「リンクを整える」を押し、結果を確認してコピーします。YouTubeの再生位置は任意で保持できます。
 
-通常URLの整形は端末内で完結します。TikTok短縮URL (`vm.tiktok.com` / `vt.tiktok.com` / `/t/`) だけをCloudflare上のAPIへ送信し、HTTPのLocationから動画・写真URLを取り出して追跡パラメーターを削除します。動画ページや動画本体はダウンロードしません。
+通常URLの整形は端末内で完結します。TikTok・Amazon短縮URL (`vm.tiktok.com` / `vt.tiktok.com` / `/t/`) だけをCloudflare上のAPIへ送信し、HTTPのLocationから動画・写真URLを取り出して追跡パラメーターを削除します。動画ページや動画本体はダウンロードしません。
 
 入力の変更・クリアは実行中の取得を中止し、遅れて返る古い結果を無効にします。取得に失敗したときは未解決のままとし、コピーを表示しません。再試行またはブラウザで開いてURLを貼り直せます。
 
@@ -18,7 +20,7 @@ Xのt.coやInstagramの短縮URLは手動の貼り直しに対応します。プ
 
 - `src/lib/clean-url.js`: URL整形ルール。UIとAPIの共通モジュール。
 - `src/lib/client.js`: 画面の非同期処理・取り消し・結果確認。
-- `worker/resolve.js`: TikTok短縮URLの安全なリダイレクト展開。
+- `worker/resolve.js`: TikTok・Amazon短縮URLの安全なリダイレクト展開。
 - `worker/index.js`: APIの入力検証・同一オリジン制限・呼び出し制限。
 - `wrangler.jsonc`: 静的配信とAPIのルーティング。静的配信ではWorkerを実行しません。
 
@@ -68,7 +70,7 @@ GitHubの`tecsoc/link-clean`がソースの正本です。`.github/workflows/dep
 PUBLIC_SITE_URL=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev node scripts/smoke.mjs
 ```
 
-実TikTok短縮URLも確認する場合は環境変数`SMOKE_TIKTOK_URL`を指定します。外部リンクの失効で通常のCIが不安定にならないよう、毎回のデプロイでは固定のTikTokリンクに依存させません。
+実TikTok・Amazon短縮URLも確認する場合は環境変数`SMOKE_TIKTOK_URL`を指定します。外部リンクの失効で通常のCIが不安定にならないよう、毎回のデプロイでは固定のTikTokリンクに依存させません。
 
 不具合時は既知の正常なコミットをrevertしてpushするか、`wrangler rollback`で直前バージョンへ戻します。
 
@@ -81,3 +83,5 @@ PUBLIC_SITE_URL=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev node scripts/smok
 ## ライセンス
 
 MIT
+
+Amazonの商品URLはASINを保持した `/dp/ASIN` 形式に整形します。`amzn.asia`・`amzn.to`・`amzn.eu`・`a.co` はAPIで展開し、許可したAmazonストアの商品URLだけを返します。TikTokとAmazonの間を含め、サービスをまたぐ転送は拒否します。
