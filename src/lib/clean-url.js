@@ -51,7 +51,7 @@ export function cleanUrl(input, { keepTime = true } = {}) {
     url.hash = '';
   } else if (TIKTOK.has(host)) {
     service = 'TikTok'; url.protocol = 'https:';
-    const video = url.pathname.match(/^\/@[^/]+\/(video|photo)\/(\d+)\/?$/);
+    const video = url.pathname.match(/^\/@[^/]*\/(video|photo)\/(\d+)\/?$/);
     const player = url.pathname.match(/^\/(?:player\/v1|embed\/v2)\/(\d+)\/?$/);
     const shared = url.pathname.match(/^\/share\/(video|photo)\/(\d+)\/?$/);
     if (video || player || shared) {

@@ -1,7 +1,6 @@
 import { defineConfig } from 'astro/config';
 export default defineConfig({
-  site: 'https://tecsoc.github.io',
-  base: '/link-clean',
+  site: 'https://link-clean.tecsoc.workers.dev',
   output: 'static',
   devToolbar: { enabled: false },
 });

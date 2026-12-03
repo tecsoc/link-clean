@@ -1,50 +1,82 @@
 # Link Clean
 
-TikTok・YouTube・X・Instagramの共有URLから、共有者の識別や追跡に使われるパラメーターを取り除く静的サイト。
+TikTok・YouTube・X・Instagramの共有URLから追跡情報を除去するツール。Astroの静的サイトとTikTok短縮URL展開APIを、Cloudflare Workersの同一オリジンで配信します。
 
-**公開サイト: https://tecsoc.github.io/link-clean/**
+公開リポジトリ: https://github.com/tecsoc/link-clean
 
 ## 使い方
 
-共有URLを貼り付けて「リンクを整える」を押し、結果を確認してコピーします。YouTubeの再生位置は任意で保持できます。入力内容を編集すると古い結果は無効になります。
+共有URLを貼り付けて「リンクを整える」を押し、結果を確認してコピーします。YouTubeの再生位置は任意で保持できます。
 
-## 処理と制約
+通常URLの整形は端末内で完結します。TikTok短縮URL (`vm.tiktok.com` / `vt.tiktok.com` / `/t/`) だけをCloudflare上のAPIへ送信し、HTTPのLocationから動画・写真URLを取り出して追跡パラメーターを削除します。動画ページや動画本体はダウンロードしません。
 
-- URLの処理はブラウザ内のみ。サーバー、外部API、解析、Cookie、永続ストレージは使用しません。
-- YouTube: 動画IDと任意の再生位置を保持。動画のプレイリスト文脈は除去。プレイリスト専用URLはリストIDを保持し、作成者の情報に注意を促します。
-- TikTok / X / Instagram: 検証したホスト名に対して、クエリとフラグメントを除去します。投稿者名などパス内の情報は残ります。
-- その他: 既知の追跡パラメーターのみ除去。機能に必要な独自パラメーターは保持します。
-- TikTok短縮URL (`vm.tiktok.com` / `vt.tiktok.com` / `/t/`)、Instagram `/share/`、`t.co` は未解決扱いにします。転送先のURLをブラウザから貼り直すまでコピー操作を出しません。
-- GitHub Pagesには実行時のサーバー機能がなく、ブラウザの同一オリジンポリシー / CORS制約により短縮URLの転送先を自動取得できません。`fetch` の `no-cors` や `redirect: manual` でも転送先は読み取れません。外部プロキシへのURL送信は行いません。
-- リンクを開く操作ではリンク先サービスにアクセスします。ログイン状態や動画の内容などによる個人の特定を防ぐものではなく、完全な匿名性は保証しません。
+入力の変更・クリアは実行中の取得を中止し、遅れて返る古い結果を無効にします。取得に失敗したときは未解決のままとし、コピーを表示しません。再試行またはブラウザで開いてURLを貼り直せます。
 
-変換ルールの正本は `src/lib/clean-url.js`。UIとテストは同じモジュールを使用します。
+Xのt.coやInstagramの短縮URLは手動の貼り直しに対応します。プロフィールURLや投稿の内容などによるアカウント特定を防ぐものではなく、完全な匿名性を保証しません。
 
-## 開発
+## 正本と構成
 
-Node.js 24推奨（22.12以上）。
+- `src/lib/clean-url.js`: URL整形ルール。UIとAPIの共通モジュール。
+- `src/lib/client.js`: 画面の非同期処理・取り消し・結果確認。
+- `worker/resolve.js`: TikTok短縮URLの安全なリダイレクト展開。
+- `worker/index.js`: APIの入力検証・同一オリジン制限・呼び出し制限。
+- `wrangler.jsonc`: 静的配信とAPIのルーティング。静的配信ではWorkerを実行しません。
+
+## プライバシーと制限
+
+APIはPOSTのJSONでURLを受け取り、DB・KV・キャッシュ・アプリログに入力URLを保存しません。Workers Observabilityは無効にしています。アプリの解析ツール、Cookie、ローカルストレージは使いません。CloudflareやTikTok自身の運用記録は別です。
+
+展開APIはHTTPS、許可したTikTokホストと短縮パスだけを受け付けます。リダイレクトは自動追従せず、毎回ホスト・スキーム・ポート・資格情報を検証します。最大6回、全体10秒、入力JSON 8KiB以内です。CookieやRefererを上流に転送しません。
+
+連続利用はIP単位で20回/60秒に制限します。CloudflareのRate Limiting bindingは拠点ごとの近似制限です。IPを共有する利用者は同じ枠になります。アカウント全体の利用量に対する厳密な予算上限ではありません。
+
+## 開発とテスト
+
+Node.js 24推奨。
 
 ```sh
 npm ci
-npm run dev
 npm test
-npm run build
-npm run preview
+npm run dev:worker
 ```
 
-ローカルURLは `http://localhost:4321/link-clean/` です。
+`http://localhost:8787/` で静的サイトとAPIを同時に確認します。`npm run dev` はAstroの画面開発用で、展開APIは起動しません。
 
-## GitHub Pages
+```sh
+npm run build
+npm run check:deploy
+npm audit
+```
 
-Settings → Pages → Source を **GitHub Actions** に設定します。`main` へのpushでテスト・ビルド後、GitHub Pagesに配信します。Pull Requestではテスト・ビルドのみ行います。
+開発ツールMiniflareの依存`ws`に公開済み修正があるため、`overrides`で8.23以降を使用します。Wrangler更新時に監査を実行し、不要になればoverrideを外してください。
 
-公開先を変更する場合は `astro.config.mjs` の `site` と `base`、READMEの公開URLを更新してください。シークレットは不要です。
+テストはURL整形のほか、リダイレクト先でのSSRF防止、ループ・上限、エラー応答、入力サイズ、同一オリジン制限、レート制限を確認します。上流への実アクセスを伴う検証は、スモークテストで別途実行します。
 
-## 検証
+## CI/CD
 
-`npm test` で追跡情報の除去、動画ID・再生位置の保持、短縮URLの未解決扱い、URLスキームと資格情報の拒否、偽装ホストの識別、冪等性を確認します。
+GitHubの`tecsoc/link-clean`がソースの正本です。`.github/workflows/deploy.yml`により、Pull Requestではテスト・ビルド・デプロイ設定検証、mainへのpushではそれらの成功後にCloudflareへ公開し、公開バージョンとAPIを検証します。成功後に旧GitHub Pagesを新URLへの案内に更新します。
 
-参考: [AstroのGitHub Pagesガイド](https://docs.astro.build/en/guides/deploy/github/)、[MDN Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)。
+リポジトリのActions設定:
+
+- Secret `CLOUDFLARE_API_TOKEN`: tecsocの対象アカウントに限定したデプロイ用APIトークン。
+- Variable `CLOUDFLARE_ACCOUNT_ID`: tecsocのCloudflareアカウントID。
+- Variable `PUBLIC_SITE_URL`: 公開したWorkersの完全なHTTPS URL。
+
+ローカルのOAuthトークンは有効期限があるため、CIにコピーしません。APIトークンはリポジトリにコミットせずGitHub Secretsへ保存します。有料プランへの切り替えやDB作成は不要です。
+
+```sh
+PUBLIC_SITE_URL=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev node scripts/smoke.mjs
+```
+
+実TikTok短縮URLも確認する場合は環境変数`SMOKE_TIKTOK_URL`を指定します。外部リンクの失効で通常のCIが不安定にならないよう、毎回のデプロイでは固定のTikTokリンクに依存させません。
+
+不具合時は既知の正常なコミットをrevertしてpushするか、`wrangler rollback`で直前バージョンへ戻します。
+
+## 費用
+
+静的配信は無料・無制限です。Workers Freeを利用できるアカウントでは、APIはアカウント全体で1日10万リクエスト、CPUは1実行10msまでです。外部通信の待ち時間はCPU時間に含まれません。`workers.dev`を使い独自ドメイン代も不要にします。既存アカウントの契約状態は別途確認してください。
+
+参考: [Workers料金](https://developers.cloudflare.com/workers/platform/pricing/)、[Static Assets料金](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)、[GitHub Actionsデプロイ](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)。
 
 ## ライセンス
 
