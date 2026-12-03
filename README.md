@@ -85,3 +85,11 @@ PUBLIC_SITE_URL=https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev node scripts/smok
 MIT
 
 Amazonの商品URLはASINを保持した `/dp/ASIN` 形式に整形します。`amzn.asia`・`amzn.to`・`amzn.eu`・`a.co` はAPIで展開し、許可したAmazonストアの商品URLだけを返します。TikTokとAmazonの間を含め、サービスをまたぐ転送は拒否します。
+
+## OGP・共有プレビュー
+
+タイトル・説明・画像情報の正本は `src/lib/site.js`、公開URLの正本は `astro.config.mjs` の `site` です。OGPとXのカードには同じ情報を使い、canonicalに入力URLやクエリを含めません。
+
+画像の編集元は `assets/ogp.svg`、アイコンの編集元は `public/favicon.svg` です。`npm run generate:social` でPNG・ICOを再生成します。日本語の画像文字にはHiraginoまたはNoto Sans CJK JPがインストールされた環境を使用してください。生成済み画像を保存し、CIでは画像生成を行いません。
+
+`npm run build` は、共有メタ情報の重複・空欄、canonical、OGP画像の実サイズ、アイコンの存在も検証します。画像デザインを更新してSNSキャッシュと区別したい場合は、画像パスを `ogp-v2.png` などへ変更して再生成してください。各SNSでの最終表示は公開後に確認します。

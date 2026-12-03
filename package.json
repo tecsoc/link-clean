@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/check-social.mjs",
     "preview": "astro preview",
     "test": "node --test",
     "dev:worker": "npm run build && wrangler dev",
