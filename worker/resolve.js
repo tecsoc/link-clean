@@ -67,4 +67,3 @@ export async function resolveShortUrl(value, fetcher = fetch) {
   }
   throw new ResolveError('転送回数が多いため展開を中止しました。動画URLを直接貼り付けてください。');
 }
-

@@ -54,30 +54,3 @@ jobs:
         run: node scripts/smoke.mjs
         env:
           EXPECTED_VERSION: ${{ github.sha }}
-  legacy-pages:
-    if: github.event_name != 'pull_request'
-    needs: deploy
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: node scripts/pages-redirect.mjs
-        env:
-          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: legacy-pages
-          retention-days: 1
-      - name: Publish redirect from the old URL
-        id: deployment
-        uses: actions/deploy-pages@v4

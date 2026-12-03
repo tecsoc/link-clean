@@ -56,7 +56,7 @@ npm audit
 
 ## CI/CD
 
-GitHubの`tecsoc/link-clean`がソースの正本です。`.github/workflows/deploy.yml`により、Pull Requestではテスト・ビルド・デプロイ設定検証、mainへのpushではそれらの成功後にCloudflareへ公開し、公開バージョンとAPIを検証します。成功後に旧GitHub Pagesを新URLへの案内に更新します。
+GitHubの`tecsoc/link-clean`がソースの正本です。`.github/workflows/deploy.yml`により、Pull Requestではテスト・ビルド・デプロイ設定検証、mainへのpushではそれらの成功後にCloudflareへ公開し、公開バージョンとAPIを検証します。旧GitHub Pagesは削除し、Workersのみで配信します。
 
 リポジトリのActions設定:
 
