@@ -62,7 +62,7 @@ async function convert() {
     source.setAttribute('aria-invalid', 'true'); source.setAttribute('aria-describedby', 'source-hint error');
     source.focus(); announce(error.message); return;
   }
-  if (!initial.unresolved || !['TikTok', 'Amazon'].includes(initial.service)) { render(initial); return; }
+  if (!initial.unresolved || !['TikTok', 'Instagram', 'Amazon'].includes(initial.service)) { render(initial); return; }
   const controller = new AbortController(); pending = controller;
   let timer;
   const signal = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
@@ -81,13 +81,13 @@ async function convert() {
     if (!response.ok) throw new Error(data.error || '転送先を取得できませんでした。');
     // Validate the API result again before exposing a clickable or copyable URL.
     const verified = cleanUrl(data.url);
-    if (verified.service !== initial.service || verified.unresolved || verified.warning) throw new Error('転送先の動画URLを確認できませんでした。');
+    if (verified.service !== initial.service || verified.unresolved || verified.warning) throw new Error('転送先の投稿・商品URLを確認できませんでした。');
     if (revision !== requestRevision) return;
     render({ ...verified, expanded: true, changed: true });
   } catch (error) {
     if (revision !== requestRevision) return;
     const message = ['TimeoutError', 'AbortError'].includes(error.name)
-      ? '転送先の確認がタイムアウトしました。もう一度試すか、動画URLを直接貼り付けてください。'
+      ? '転送先の確認がタイムアウトしました。もう一度試すか、リンク先のURLを直接貼り付けてください。'
       : error.message === 'Failed to fetch' ? '展開サーバーに接続できませんでした。接続を確認して再試行してください。' : error.message;
     render({ ...initial, warning: message });
   } finally {

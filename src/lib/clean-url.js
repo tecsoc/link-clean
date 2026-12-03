@@ -1,8 +1,8 @@
+import { INSTAGRAM_HOSTS, instagramPostPath } from './instagram.js';
 import { AMAZON_SHORT_HOSTS, amazonStore } from './amazon.js';
 const YOUTUBE = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com', 'youtu.be', 'www.youtu.be']);
 const TIKTOK = new Set(['tiktok.com', 'www.tiktok.com', 'm.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com']);
 const X = new Set(['x.com', 'www.x.com', 'mobile.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com']);
-const INSTAGRAM = new Set(['instagram.com', 'www.instagram.com', 'm.instagram.com']);
 const TRACKING = /^(utm_.+|fbclid|gclid|dclid|msclkid|ttclid|igshid|igsh|mc_cid|mc_eid|_ga|_gl|si|feature|share_id|share_app_id|sender_device|sender_web_id|is_from_webapp|is_copy_url)$/i;
 
 function parse(input) {
@@ -86,13 +86,15 @@ export function cleanUrl(input, { keepTime = true } = {}) {
     service = 'X'; url.protocol = 'https:'; url.hostname = 'x.com';
     removeExcept(new Set()); url.hash = '';
     if (!/^\/(?:[^/]+\/status|i\/web\/status)\/\d+/.test(url.pathname)) warning = '投稿以外のURLです。プロフィールなど、URL自体に含まれるアカウント情報は残ります。';
-  } else if (INSTAGRAM.has(host)) {
+  } else if (INSTAGRAM_HOSTS.has(host)) {
     service = 'Instagram'; url.protocol = 'https:'; url.hostname = 'www.instagram.com';
     removeExcept(new Set()); url.hash = '';
+    const postPath = instagramPostPath(url.pathname);
+    if (postPath) url.pathname = postPath;
     if (/^\/share\//.test(url.pathname)) {
       unresolved = true;
       warning = '短縮URLです。転送先の投稿URLを開き、そのURLを貼り直してください。';
-    } else if (!/^\/(p|reel|reels|tv)\//.test(url.pathname)) warning = '投稿以外のURLです。プロフィールのユーザー名などは消せません。';
+    } else if (!postPath) warning = '投稿以外のURLです。プロフィールのユーザー名などは消せません。';
   } else {
     for (const key of new Set(url.searchParams.keys())) {
       if (TRACKING.test(key)) { removed.push(key); url.searchParams.delete(key); }

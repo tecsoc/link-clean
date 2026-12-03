@@ -103,3 +103,37 @@ test('Amazon short URLs resolve to clean product URLs and stay within Amazon hos
   await assert.rejects(resolveShortUrl('https://vt.tiktok.com/abc', async () => redirect('https://www.amazon.co.jp/dp/B0ABC12345')));
   await assert.rejects(resolveShortUrl('https://amzn.to/abc', async () => redirect('https://www.amazon.co.jp/hz/wishlist/ls/secret')));
 });
+
+test('Instagram share links resolve to clean post URLs without downloading the post', async () => {
+  let calls = 0;
+  const result = await resolveShortUrl('https://www.instagram.com/share/reel/_o22CKDyw/?igsh=private', async (url) => {
+    calls++;
+    assert.equal(url, 'https://www.instagram.com/share/reel/_o22CKDyw/');
+    return redirect('https://www.instagram.com/reel/DIxIO-ATiiv/?igsh=secret&utm_source=share');
+  });
+  assert.equal(result.url, 'https://www.instagram.com/reel/DIxIO-ATiiv/');
+  assert.equal(result.service, 'Instagram');
+  assert.equal(result.unresolved, false);
+  assert.equal(calls, 1);
+});
+test('Instagram supports bare share paths, post share paths and relative redirects', async () => {
+  for (const path of ['/share/_o22CKDyw/', '/share/p/ABC_123/', '/share/reel/ABC_123/']) {
+    const result = await resolveShortUrl(`https://instagram.com${path}`, async () => redirect('/p/ABC_123/?igsh=secret'));
+    assert.equal(result.url, 'https://www.instagram.com/p/ABC_123/');
+  }
+});
+test('Instagram rejects login redirects, stories, foreign hosts and cross-service redirects', async () => {
+  for (const location of ['https://www.instagram.com/accounts/login/?next=/reel/ABC/', 'https://www.instagram.com/stories/user/123/', 'https://www.instagram.com.evil.example/p/ABC/', 'https://www.tiktok.com/@user/video/123', 'https://www.amazon.co.jp/dp/B0ABC12345', 'http://www.instagram.com/p/ABC/', 'https://user:pass@www.instagram.com/p/ABC/']) {
+    let calls = 0;
+    await assert.rejects(resolveShortUrl('https://www.instagram.com/share/ABC_123/', async () => { calls++; return redirect(location); }));
+    assert.equal(calls, 1);
+  }
+  await assert.rejects(resolveShortUrl('https://vt.tiktok.com/ABC/', async () => redirect('https://www.instagram.com/reel/ABC/')));
+  await assert.rejects(resolveShortUrl('https://amzn.to/ABC/', async () => redirect('https://www.instagram.com/p/ABC/')));
+});
+test('Instagram returns safe failure for non-redirect and invalid short URLs', async () => {
+  await assert.rejects(resolveShortUrl('https://www.instagram.com/share/reel/ABC/', async () => new Response('login page')));
+  for (const url of ['https://www.instagram.com/share/', 'https://www.instagram.com/accounts/login/', 'https://www.instagram.com/reel/ABC/', 'https://instagram.com:8443/share/ABC/', 'https://www.instagram.com/share/reel/a/b/']) {
+    await assert.rejects(resolveShortUrl(url, () => assert.fail('must not fetch')), { status: 400 });
+  }
+});

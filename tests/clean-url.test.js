@@ -56,3 +56,10 @@ test('Amazon canonicalizes product links and removes affiliate and sharing ident
   assert.ok(cleanUrl('https://www.amazon.co.jp/hz/wishlist/ls/secret').warning);
   assert.equal(cleanUrl('https://amazon.co.jp.evil.example/dp/B0ABC12345').service, 'その他のサイト');
 });
+
+test('Instagram canonicalizes post paths and removes sharing parameters', () => {
+  assert.equal(cleanUrl('https://instagram.com/user/reel/ABC_123/?igsh=secret#share').url, 'https://www.instagram.com/reel/ABC_123/');
+  assert.equal(cleanUrl('https://www.instagram.com/reels/ABC_123?utm_source=share').url, 'https://www.instagram.com/reel/ABC_123/');
+  assert.equal(cleanUrl('https://www.instagram.com/share/p/ABC_123/?igsh=secret').unresolved, true);
+  assert.ok(cleanUrl('https://www.instagram.com/user/').warning);
+});
