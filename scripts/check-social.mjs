@@ -19,6 +19,11 @@ assert.equal(meta('og:type'), 'website');
 assert.equal(meta('og:locale'), 'ja_JP');
 assert.equal(meta('twitter:card'), 'summary_large_image');
 for (const key of ['title', 'description', 'image', 'image:alt']) assert.equal(meta(`og:${key}`), meta(`twitter:${key}`));
+assert.equal(meta('og:image:secure_url'), meta('og:image'));
+const robots = await fs.readFile('dist/robots.txt', 'utf8');
+for (const agent of ['Twitterbot', 'Slackbot', '*']) {
+  assert.ok(robots.includes(`User-agent: ${agent}\nAllow: /\nDisallow: /api/`), `${agent} can crawl previews`);
+}
 const image = new URL(meta('og:image'));
 assert.equal(image.origin, canonical.origin);
 assert.equal(image.search, '');

@@ -22,6 +22,7 @@ const assetUrl = (path) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${pat
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:locale" content="ja_JP" />
     <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:secure_url" content={imageUrl} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content={site.image.width} />
     <meta property="og:image:height" content={site.image.height} />
@@ -77,9 +78,8 @@ const assetUrl = (path) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${pat
           <div class="about-content">
             <p>URLを貼り付けて整形し、コピーしてください。</p>
             <p><strong>対応サイト</strong><br />TikTok・YouTube・X・Instagram・Amazonの共有リンクに対応しています。</p>
-            <p>TikTok・Amazonの短縮URLは、サーバーで転送先を確認して自動展開します。X（t.co）・Instagramの短縮URLは、開いた先のURLを貼り付けてください。</p>
+            <p>TikTok・Instagram・Amazonの短縮URLは、サーバーで転送先を確認して自動展開します。X（t.co）の短縮URLは、開いた先のURLを貼り付けてください。</p>
             <p>入力URLは保存しません。通常URLは端末内で処理します。連続利用の制限にはIPアドレスを使います。各サービスの運用記録やブラウザの履歴は別です。</p>
-            <p>プロフィールや投稿内容からの個人特定を防ぐものではありません。</p>
             <a href={repo} target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
         </details>
